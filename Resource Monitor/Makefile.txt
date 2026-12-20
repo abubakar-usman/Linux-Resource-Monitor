@@ -1,0 +1,42 @@
+# SysMon - Linux System Resource Monitor
+#
+#   make          build ./sysmon and the demo tools
+#   make run      build and start the dashboard
+#   make clean    remove build output
+#
+# Needs: gcc, make, ncurses headers
+#   Ubuntu / Kali:  sudo apt install build-essential libncurses-dev
+
+CC      ?= gcc
+CFLAGS  ?= -O2 -g -Wall -Wextra -std=c11
+CFLAGS  += -D_GNU_SOURCE
+LDLIBS  := $(shell pkg-config --libs ncurses 2>/dev/null || echo -lncurses)
+
+SRC     := $(wildcard src/*.c)
+OBJ     := $(SRC:src/%.c=build/%.o)
+HDR     := $(wildcard src/*.h)
+TOOLS   := tools/cpuhog tools/memhog tools/zombie
+
+.PHONY: all run clean tools
+
+all: sysmon tools
+
+sysmon: $(OBJ)
+	$(CC) $(CFLAGS) -o $@ $(OBJ) $(LDLIBS)
+
+build/%.o: src/%.c $(HDR) | build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build:
+	mkdir -p build
+
+tools: $(TOOLS)
+
+tools/%: tools/%.c
+	$(CC) $(CFLAGS) -o $@ $<
+
+run: sysmon
+	./sysmon
+
+clean:
+	rm -rf build sysmon $(TOOLS)
